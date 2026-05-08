@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Conversation } from "@/types/chat";
+import { getDisplayName } from "@/lib/chatUtils";
 import ChatCard, { type ChatCardMenuItem } from "./ChatCard";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useChatStore } from "@/stores/useChatStore";
@@ -43,6 +44,8 @@ const DirectMessageCard = ({ convo }: { convo: Conversation }) => {
 
   const otherUser = convo.participants.find((p) => p._id !== user._id);
   if (!otherUser) return null;
+
+  const otherName = getDisplayName(otherUser._id, convo, otherUser.displayName);
 
   const unreadCount = convo.unreadCounts[user._id];
   const lastMessage = convo.lastMessage?.content ?? "";
@@ -104,7 +107,7 @@ const DirectMessageCard = ({ convo }: { convo: Conversation }) => {
     <>
       <ChatCard
         convoId={convo._id}
-        name={otherUser.displayName ?? ""}
+        name={otherName}
         timestamp={
           convo.lastMessage?.createdAt
             ? new Date(convo.lastMessage.createdAt)
@@ -119,7 +122,7 @@ const DirectMessageCard = ({ convo }: { convo: Conversation }) => {
           <>
             <UserAvatar
               type="sidebar"
-              name={otherUser.displayName ?? ""}
+              name={otherName}
               avatarUrl={otherUser.avatarUrl ?? undefined}
             />
             <StatusBadge
@@ -156,16 +159,16 @@ const DirectMessageCard = ({ convo }: { convo: Conversation }) => {
         open={bioOpen}
         onClose={() => setBioOpen(false)}
         userId={otherUser._id}
-        displayName={otherUser.displayName ?? ""}
+        displayName={otherName}
       />
 
       <Dialog open={blockOpen} onOpenChange={setBlockOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Block {otherUser.displayName}?</DialogTitle>
+            <DialogTitle>Block {otherName}?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            You and {otherUser.displayName} will not be able to message or call each other.
+            You and {otherName} will not be able to message or call each other.
           </p>
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => setBlockOpen(false)}>

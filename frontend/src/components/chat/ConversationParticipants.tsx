@@ -1,4 +1,5 @@
 import type { Conversation } from "@/types/chat";
+import { getDisplayName } from "@/lib/chatUtils";
 import { Crown } from "lucide-react";
 import UserAvatar from "./UserAvatar";
 import StatusBadge from "./StatusBadge";
@@ -27,6 +28,7 @@ const ConversationParticipants = ({
           const isOnline = onlineUsers.includes(participant._id);
           const isCreator = !isDirect && chat.group?.createdBy === participant._id;
           const isMe = participant._id === currentUserId;
+          const name = getDisplayName(participant._id, chat, participant.displayName);
 
           return (
             <div
@@ -36,7 +38,7 @@ const ConversationParticipants = ({
               <div className="relative shrink-0">
                 <UserAvatar
                   type="chat"
-                  name={participant.displayName}
+                  name={name}
                   avatarUrl={participant.avatarUrl ?? undefined}
                 />
                 <StatusBadge status={isOnline ? "online" : "offline"} />
@@ -45,7 +47,7 @@ const ConversationParticipants = ({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-medium text-foreground truncate">
-                    {participant.displayName}
+                    {name}
                   </span>
                   {isMe && (
                     <span className="text-[10px] text-muted-foreground font-medium shrink-0">

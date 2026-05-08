@@ -5,9 +5,10 @@ import { Ellipsis } from "lucide-react";
 interface GroupChatAvatarProps {
   participants: Participant[];
   type: "chat" | "sidebar";
+  nicknames?: Record<string, string>;
 }
 
-const GroupChatAvatar = ({ participants, type }: GroupChatAvatarProps) => {
+const GroupChatAvatar = ({ participants, type, nicknames }: GroupChatAvatarProps) => {
   const avatars = [];
   const limit = Math.min(participants.length, 4);
 
@@ -17,7 +18,7 @@ const GroupChatAvatar = ({ participants, type }: GroupChatAvatarProps) => {
       <UserAvatar
         key={i}
         type={type}
-        name={member.displayName}
+        name={nicknames?.[member._id] ?? member.displayName}
         avatarUrl={member.avatarUrl ?? undefined}
       />
     );

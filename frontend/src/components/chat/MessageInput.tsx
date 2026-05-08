@@ -2,7 +2,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import type { Conversation } from "@/types/chat";
 import { useState } from "react";
 import { Button } from "../ui/button";
-import { ImagePlus, Send, ThumbsUp, X, Reply } from "lucide-react";
+import { ImagePlus, Send, X, Reply } from "lucide-react";
 import { Input } from "../ui/input";
 import EmojiPicker from "./EmojiPicker";
 import { useChatStore } from "@/stores/useChatStore";
@@ -36,15 +36,16 @@ const MessageInput = ({ selectedConvo }: { selectedConvo: Conversation }) => {
   };
 
   const hasText = value.trim().length > 0;
+  const quickReactEmoji = selectedConvo.quickReactEmoji ?? "👍";
 
   const sendLike = async () => {
     try {
       if (selectedConvo.type === "direct") {
         const participants = selectedConvo.participants;
         const otherUser = participants.filter((p) => p._id !== user._id)[0];
-        await sendDirectMessage(otherUser._id, "👍");
+        await sendDirectMessage(otherUser._id, quickReactEmoji);
       } else {
-        await sendGroupMessage(selectedConvo._id, "👍");
+        await sendGroupMessage(selectedConvo._id, quickReactEmoji);
       }
     } catch (error) {
       console.error(error);
@@ -131,7 +132,7 @@ const MessageInput = ({ selectedConvo }: { selectedConvo: Conversation }) => {
             size="icon"
             className="text-primary hover:bg-primary/10 transition-smooth hover:scale-105"
           >
-            <ThumbsUp className="size-4" />
+            <span className="text-lg leading-none">{quickReactEmoji}</span>
           </Button>
         )}
       </div>

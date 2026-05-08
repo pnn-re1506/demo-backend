@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { getDisplayName } from "@/lib/chatUtils";
 import { useChatStore } from "@/stores/useChatStore";
 import type { Message, Conversation, Participant } from "@/types/chat";
 import { Button } from "../ui/button";
@@ -37,7 +38,7 @@ const MessageActions = ({ message, selectedConvo, onForward }: MessageActionsPro
     setReplyingTo({
       messageId: message._id,
       content: message.content ?? "",
-      senderName: participant?.displayName ?? "Unknown",
+      senderName: getDisplayName(message.senderId, selectedConvo, participant?.displayName),
     });
   };
 

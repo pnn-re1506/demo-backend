@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { getDisplayName } from "@/lib/chatUtils";
 import UserAvatar from "./UserAvatar";
 import GroupChatAvatar from "./GroupChatAvatar";
 import StatusBadge from "./StatusBadge";
@@ -20,7 +21,7 @@ const ConversationHero = ({ chat, isDirect, otherUser, isOtherOnline, onlineCoun
           <>
             <UserAvatar
               type="profile"
-              name={otherUser.displayName}
+              name={getDisplayName(otherUser._id, chat, otherUser.displayName)}
               avatarUrl={otherUser.avatarUrl ?? undefined}
             />
             <StatusBadge
@@ -30,7 +31,7 @@ const ConversationHero = ({ chat, isDirect, otherUser, isOtherOnline, onlineCoun
           </>
         ) : (
           <>
-            <GroupChatAvatar participants={chat.participants} type="sidebar" />
+            <GroupChatAvatar participants={chat.participants} type="sidebar" nicknames={chat.nicknames} />
             <StatusBadge
               status={onlineCount > 0 ? "online" : "offline"}
               className="!size-4 !bottom-0 !right-0 border-2 border-background"
@@ -40,7 +41,7 @@ const ConversationHero = ({ chat, isDirect, otherUser, isOtherOnline, onlineCoun
       </div>
       <div className="text-center">
         <p className="font-bold text-lg text-foreground">
-          {isDirect ? otherUser?.displayName : chat.group?.name}
+          {isDirect && otherUser ? getDisplayName(otherUser._id, chat, otherUser.displayName) : chat.group?.name}
         </p>
         {isDirect && (
           <p

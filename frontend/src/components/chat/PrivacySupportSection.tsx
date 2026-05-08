@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ShieldOff, Shield, BellOff, Bell, Trash2, LogOut } from "lucide-react";
+import { getDisplayName } from "@/lib/chatUtils";
 import { useChatStore } from "@/stores/useChatStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { Conversation } from "@/types/chat";
@@ -105,10 +106,10 @@ const PrivacySupportSection = ({ chat, isDirect }: PrivacySupportSectionProps) =
         <Dialog open={blockOpen} onOpenChange={setBlockOpen}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Block {otherUser.displayName}?</DialogTitle>
+              <DialogTitle>Block {getDisplayName(otherUser._id, chat, otherUser.displayName)}?</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              You and {otherUser.displayName} will not be able to message or call each other.
+              You and {getDisplayName(otherUser._id, chat, otherUser.displayName)} will not be able to message or call each other.
             </p>
             <DialogFooter className="gap-2">
               <Button variant="ghost" onClick={() => setBlockOpen(false)}>
@@ -182,9 +183,8 @@ const ActionRow = ({
 }) => (
   <button
     onClick={onClick}
-    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted/60 ${
-      variant === "destructive" ? "text-destructive" : "text-foreground"
-    }`}
+    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted/60 ${variant === "destructive" ? "text-destructive" : "text-foreground"
+      }`}
   >
     {icon}
     <span>{label}</span>

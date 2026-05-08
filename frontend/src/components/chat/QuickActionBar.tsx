@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { User, BellOff, Bell, Search } from "lucide-react";
+import { getDisplayName } from "@/lib/chatUtils";
 import { useChatStore } from "@/stores/useChatStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { Conversation, Participant } from "@/types/chat";
@@ -60,7 +61,7 @@ const QuickActionBar = ({ chat, isDirect, otherUser, onSearchOpen }: QuickAction
           open={bioOpen}
           onClose={() => setBioOpen(false)}
           userId={otherUser._id}
-          displayName={otherUser.displayName ?? ""}
+          displayName={getDisplayName(otherUser._id, chat, otherUser.displayName)}
         />
       )}
 

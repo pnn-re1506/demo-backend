@@ -95,6 +95,7 @@ const GroupChatCard = ({ convo }: { convo: Conversation }) => {
             <GroupChatAvatar
               participants={convo.participants}
               type="chat"
+              nicknames={convo.nicknames}
             />
             <StatusBadge status={hasOnlineMember ? "online" : "offline"} />
             {unreadCount > 0 && <UnreadCountBadge unreadCount={unreadCount} />}

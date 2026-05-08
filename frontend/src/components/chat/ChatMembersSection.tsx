@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Crown } from "lucide-react";
+import { getDisplayName } from "@/lib/chatUtils";
 import { useChatStore } from "@/stores/useChatStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSocketStore } from "@/stores/useSocketStore";
@@ -60,6 +61,7 @@ const ChatMembersSection = ({ chat }: ChatMembersSectionProps) => {
             const isOnline = onlineUsers.includes(participant._id);
             const isCreator = chat.group?.createdBy === participant._id;
             const isMe = participant._id === user._id;
+            const name = getDisplayName(participant._id, chat, participant.displayName);
 
             return (
               <div
@@ -69,7 +71,7 @@ const ChatMembersSection = ({ chat }: ChatMembersSectionProps) => {
                 <div className="relative shrink-0">
                   <UserAvatar
                     type="chat"
-                    name={participant.displayName}
+                    name={name}
                     avatarUrl={participant.avatarUrl ?? undefined}
                   />
                   <StatusBadge status={isOnline ? "online" : "offline"} />
@@ -77,7 +79,7 @@ const ChatMembersSection = ({ chat }: ChatMembersSectionProps) => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium text-foreground truncate">
-                      {participant.displayName}
+                      {name}
                     </span>
                     {isMe && (
                       <span className="text-[10px] text-muted-foreground font-medium shrink-0">

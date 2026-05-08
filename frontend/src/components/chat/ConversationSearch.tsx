@@ -1,17 +1,19 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { ArrowLeft, Search } from "lucide-react";
+import { getDisplayName } from "@/lib/chatUtils";
 import { chatService } from "@/services/chatService";
 import { useChatStore } from "@/stores/useChatStore";
-import type { SearchResult } from "@/types/chat";
+import type { Conversation, SearchResult } from "@/types/chat";
 import { Input } from "../ui/input";
 import UserAvatar from "./UserAvatar";
 
 interface ConversationSearchProps {
   conversationId: string;
+  conversation: Conversation;
   onClose: () => void;
 }
 
-const ConversationSearch = ({ conversationId, onClose }: ConversationSearchProps) => {
+const ConversationSearch = ({ conversationId, conversation, onClose }: ConversationSearchProps) => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -107,34 +109,37 @@ const ConversationSearch = ({ conversationId, onClose }: ConversationSearchProps
           </div>
         ) : (
           <div className="space-y-0.5 p-2">
-            {results.map((msg) => (
-              <button
-                key={msg._id}
-                onClick={() => handleResultClick(msg._id)}
-                className="flex items-start gap-2.5 w-full rounded-lg p-2.5 text-left hover:bg-muted/60 transition-colors"
-              >
-                <div className="shrink-0 mt-0.5">
-                  <UserAvatar
-                    type="chat"
-                    name={msg.senderName}
-                    avatarUrl={msg.senderAvatar ?? undefined}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-foreground truncate">
-                      {msg.senderName}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground shrink-0">
-                      {formatTime(msg.createdAt)}
-                    </span>
+            {results.map((msg) => {
+              const name = getDisplayName(msg.senderId, conversation, msg.senderName);
+              return (
+                <button
+                  key={msg._id}
+                  onClick={() => handleResultClick(msg._id)}
+                  className="flex items-start gap-2.5 w-full rounded-lg p-2.5 text-left hover:bg-muted/60 transition-colors"
+                >
+                  <div className="shrink-0 mt-0.5">
+                    <UserAvatar
+                      type="chat"
+                      name={name}
+                      avatarUrl={msg.senderAvatar ?? undefined}
+                    />
                   </div>
-                  <p className="text-xs text-muted-foreground truncate mt-0.5">
-                    {msg.content}
-                  </p>
-                </div>
-              </button>
-            ))}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-foreground truncate">
+                        {name}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">
+                        {formatTime(msg.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      {msg.content}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
             {nextCursor && (
               <button
                 onClick={() => doSearch(query, nextCursor)}

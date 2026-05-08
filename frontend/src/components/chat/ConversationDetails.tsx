@@ -55,6 +55,7 @@ const ConversationDetails = ({ chat, isOpen }: ConversationDetailsProps) => {
       {searchOpen ? (
         <ConversationSearch
           conversationId={chat._id}
+          conversation={chat}
           onClose={() => setSearchOpen(false)}
         />
       ) : (

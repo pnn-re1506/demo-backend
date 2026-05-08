@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useChatStore } from "@/stores/useChatStore";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { getDisplayName } from "@/lib/chatUtils";
 import {
   Dialog,
   DialogContent,
@@ -31,7 +32,8 @@ const ForwardMessageDialog = ({ messageId, open, onOpenChange }: ForwardMessageD
       return c.group?.name?.toLowerCase().includes(search.toLowerCase());
     }
     const other = c.participants.find((p) => p._id !== user?._id);
-    return other?.displayName?.toLowerCase().includes(search.toLowerCase());
+    const name = other ? getDisplayName(other._id, c, other.displayName) : "";
+    return name.toLowerCase().includes(search.toLowerCase());
   });
 
   const handleForward = async (conversationId: string) => {
@@ -52,13 +54,14 @@ const ForwardMessageDialog = ({ messageId, open, onOpenChange }: ForwardMessageD
   const getConvoLabel = (convo: (typeof conversations)[0]) => {
     if (convo.type === "group") return convo.group?.name ?? "Group";
     const other = convo.participants.find((p) => p._id !== user?._id);
-    return other?.displayName ?? "Unknown";
+    return other ? getDisplayName(other._id, convo, other.displayName) : "Unknown";
   };
 
   const getConvoAvatar = (convo: (typeof conversations)[0]) => {
     if (convo.type === "group") return { name: convo.group?.name ?? "G", url: undefined };
     const other = convo.participants.find((p) => p._id !== user?._id);
-    return { name: other?.displayName ?? "U", url: other?.avatarUrl ?? undefined };
+    const name = other ? getDisplayName(other._id, convo, other.displayName) : "U";
+    return { name, url: other?.avatarUrl ?? undefined };
   };
 
   return (

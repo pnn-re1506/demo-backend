@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { cn, formatMessageTime } from "@/lib/utils";
+import { getDisplayName, getTooltipLabel } from "@/lib/chatUtils";
 import { useAuthStore } from "@/stores/useAuthStore";
 import type { Conversation, Message, Participant } from "@/types/chat";
 import UserAvatar from "./UserAvatar";
@@ -8,6 +9,12 @@ import MessageActions from "./MessageActions";
 import ReactionBar from "./ReactionBar";
 import SeenAvatars from "./SeenAvatars";
 import { Forward } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../ui/tooltip";
 
 interface MessageItemProps {
   message: Message;
@@ -65,6 +72,7 @@ const MessageItem = memo(({
   const participant = selectedConvo.participants.find(
     (p: Participant) => p._id.toString() === message.senderId.toString()
   );
+  const participantName = getDisplayName(message.senderId, selectedConvo, participant?.displayName);
 
   const isUnsent = !!message.deletedAt;
   const isForwarded = hasForwardedFrom(message);
@@ -82,7 +90,7 @@ const MessageItem = memo(({
   const forwardLabel = isForwarded && !isUnsent
     ? message.isOwn
       ? "You forwarded a message"
-      : `${participant?.displayName ?? "Someone"} forwarded a message`
+      : `${participantName} forwarded a message`
     : null;
 
   // Bug 2: "replied to" label — uses "you" when appropriate
@@ -91,10 +99,10 @@ const MessageItem = memo(({
       const repliedToId = message.replyTo!.senderId;
       const repliedToName = repliedToId === currentUserId
         ? "you"
-        : (message.replyTo!.senderName || "someone");
+        : getDisplayName(repliedToId, selectedConvo, message.replyTo!.senderName || "someone");
       const senderName = message.isOwn
         ? "You"
-        : (participant?.displayName ?? "Someone");
+        : participantName;
       return `${senderName} replied to ${repliedToName}`;
     })()
     : null;
@@ -119,11 +127,22 @@ const MessageItem = memo(({
         {!message.isOwn && (
           <div className="w-8 shrink-0">
             {isGroupBreak && (
-              <UserAvatar
-                type="chat"
-                name={participant?.displayName ?? "Moji"}
-                avatarUrl={participant?.avatarUrl ?? undefined}
-              />
+              <TooltipProvider delayDuration={300}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <UserAvatar
+                        type="chat"
+                        name={participantName}
+                        avatarUrl={participant?.avatarUrl ?? undefined}
+                      />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">
+                    {getTooltipLabel(message.senderId, selectedConvo, participant?.displayName)}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             )}
           </div>
         )}
@@ -204,7 +223,7 @@ const MessageItem = memo(({
           )}
 
           {/* Seen avatars — only show below own messages */}
-          {message.isOwn && <SeenAvatars seenUsers={seenUsers} />}
+          {message.isOwn && <SeenAvatars seenUsers={seenUsers} conversation={selectedConvo} />}
         </div>
 
         {/* hover actions + time — right side (for received messages) */}
