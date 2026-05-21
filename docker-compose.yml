@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   backend:
-    image: ${IMAGE_NAME:-ghcr.io/yourusername/chatify-backend:latest}
+    image: ${IMAGE_NAME:-ghcr.io/pnn-re1506/chatify-backend:latest}
     container_name: chatify-backend
     restart: always
     ports:
