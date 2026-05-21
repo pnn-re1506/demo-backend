@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  backend:
+    image: ${IMAGE_NAME:-ghcr.io/yourusername/chatify-backend:latest}
+    container_name: chatify-backend
+    restart: always
+    ports:
+      - "5001:5001"
+    env_file:
+      - .env
