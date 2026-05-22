@@ -83,21 +83,22 @@ jobs:
           envs: IMAGE_TAG
           script: |
             set -e  # Stop immediately if any command fails
+
             # Navigate to the app directory
             mkdir -p /root/chatify-backend
             cd /root/chatify-backend
-            
-            # Export the image name so docker-compose knows what to pull
+
+            # Export the image name so docker compose knows what to pull
             export IMAGE_NAME=$IMAGE_TAG
-            
+
             # Login to GitHub Container Registry on the VPS to pull the private image
             echo ${{ secrets.CR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            
+
             # Pull the latest image from registry
-            docker-compose pull backend
-            
+            docker compose pull backend
+
             # Stop the old container and start the new one (no --build, image is pre-built)
-            docker-compose up -d backend
-            
+            docker compose up -d backend
+
             # Clean up old unused images to save space
             docker image prune -f
