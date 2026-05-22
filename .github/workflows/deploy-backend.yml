@@ -94,10 +94,10 @@ jobs:
             echo ${{ secrets.CR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             
             # Pull the latest image from registry
-            docker compose pull backend
+            docker-compose pull backend
             
             # Stop the old container and start the new one (no --build, image is pre-built)
-            docker compose up -d backend
+            docker-compose up -d backend
             
             # Clean up old unused images to save space
             docker image prune -f
