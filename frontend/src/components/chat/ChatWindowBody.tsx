@@ -15,6 +15,8 @@ const ChatWindowBody = () => {
     messages: allMessages,
     isFetchingMore,
     fetchMessages,
+    isJumpMode,
+    exitJumpMode,
   } = useChatStore();
   const { user } = useAuthStore();
 
@@ -36,7 +38,7 @@ const ChatWindowBody = () => {
     }
   }, [activeConversationId, fetchMessages]);
 
-  const { scrollToBottom } = useScrollPagination({
+  const { scrollToBottom, isAtBottom } = useScrollPagination({
     containerRef,
     hasMore,
     isFetching,
@@ -48,6 +50,13 @@ const ChatWindowBody = () => {
   useLayoutEffect(() => {
     initialScrollDone.current = false;
   }, [activeConversationId]);
+
+  // Reset scroll tracking when exiting jump mode so scroll-to-bottom fires after re-fetch
+  useLayoutEffect(() => {
+    if (!isJumpMode) {
+      initialScrollDone.current = false;
+    }
+  }, [isJumpMode]);
 
   useEffect(() => {
     if (messages.length > 0 && !initialScrollDone.current) {
@@ -150,6 +159,17 @@ const ChatWindowBody = () => {
           />
         ))}
       </div>
+
+      {(!isAtBottom || isJumpMode) && (
+        <div className="flex justify-center py-1.5 shrink-0">
+          <button
+            onClick={isJumpMode ? () => exitJumpMode(activeConversationId!) : scrollToBottom}
+            className="text-xs px-3 py-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow"
+          >
+            {isJumpMode ? "↓ Jump to latest messages" : "↓"}
+          </button>
+        </div>
+      )}
 
       <ForwardMessageDialog
         messageId={forwardingMessageId}

@@ -2,6 +2,7 @@ import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
 import { io } from "../socket/index.js";
+import { emitNewMessage, updateConversationAfterCreateMessage } from "../utils/messageHelper.js";
 
 export const createConversation = async (req, res) => {
   try {
@@ -348,6 +349,55 @@ export const markAsSeen = async (req, res) => {
   }
 };
 
+export const getMessagesAround = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const { messageId, limit = 30 } = req.query;
+
+    if (!messageId) {
+      return res.status(400).json({ message: "messageId is required" });
+    }
+
+    const half = Math.floor(Number(limit) / 2);
+
+    const target = await Message.findById(messageId);
+    if (!target) {
+      return res.status(404).json({ message: "Message not found" });
+    }
+
+    const before = await Message.find({
+      conversationId,
+      createdAt: { $lte: target.createdAt },
+    })
+      .sort({ createdAt: -1 })
+      .limit(half + 1);
+
+    let hasBefore = false;
+    let beforeCursor = null;
+    if (before.length > half) {
+      hasBefore = true;
+      before.pop();
+    }
+    if (before.length > 0) {
+      beforeCursor = before[before.length - 1].createdAt.toISOString();
+    }
+
+    const after = await Message.find({
+      conversationId,
+      createdAt: { $gt: target.createdAt },
+    })
+      .sort({ createdAt: 1 })
+      .limit(half);
+
+    const messages = [...before.reverse(), ...after];
+
+    return res.status(200).json({ messages, hasBefore, beforeCursor });
+  } catch (error) {
+    console.error("Error when getting messages around", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 export const searchMessages = async (req, res) => {
   try {
     const { conversationId } = req.params;
@@ -426,6 +476,16 @@ export const pinMessage = async (req, res) => {
     const pinnedIds = (updated.pinnedMessages || []).map((id) => id.toString());
     io.to(conversationId).emit("conversation-updated", { conversationId, pinnedMessages: pinnedIds });
 
+    const systemMsg = await Message.create({
+      conversationId,
+      senderId: req.user._id,
+      content: "pinned a message",
+      type: "system",
+    });
+    updateConversationAfterCreateMessage(updated, systemMsg, req.user._id);
+    await updated.save();
+    emitNewMessage(io, updated, systemMsg);
+
     return res.status(200).json({ message: "Pinned", pinnedMessages: pinnedIds });
   } catch (error) {
     console.error("Error when pinning message", error);
@@ -450,6 +510,16 @@ export const unpinMessage = async (req, res) => {
 
     const pinnedIds = (updated.pinnedMessages || []).map((id) => id.toString());
     io.to(conversationId).emit("conversation-updated", { conversationId, pinnedMessages: pinnedIds });
+
+    const systemMsg = await Message.create({
+      conversationId,
+      senderId: req.user._id,
+      content: "unpinned a message",
+      type: "system",
+    });
+    updateConversationAfterCreateMessage(updated, systemMsg, req.user._id);
+    await updated.save();
+    emitNewMessage(io, updated, systemMsg);
 
     return res.status(200).json({ message: "Unpinned", pinnedMessages: pinnedIds });
   } catch (error) {
@@ -525,6 +595,21 @@ export const setNickname = async (req, res) => {
     const nicknames = Object.fromEntries(updated.nicknames || []);
     io.to(conversationId).emit("conversation-updated", { conversationId, nicknames });
 
+    const targetUser = await User.findById(userId).select("displayName");
+    const targetName = targetUser?.displayName || "Unknown";
+    const systemContent = (nickname && nickname.trim())
+      ? `set ${targetName}'s nickname to "${nickname.trim()}"`
+      : `removed ${targetName}'s nickname`;
+    const systemMsg = await Message.create({
+      conversationId,
+      senderId: req.user._id,
+      content: systemContent,
+      type: "system",
+    });
+    updateConversationAfterCreateMessage(updated, systemMsg, req.user._id);
+    await updated.save();
+    emitNewMessage(io, updated, systemMsg);
+
     return res.status(200).json({ message: "Nickname updated", nicknames });
   } catch (error) {
     console.error("Error when setting nickname", error);
@@ -541,11 +626,23 @@ export const setQuickReactEmoji = async (req, res) => {
       return res.status(400).json({ message: "emoji is required" });
     }
 
-    await Conversation.findByIdAndUpdate(conversationId, {
-      $set: { quickReactEmoji: emoji },
-    });
+    const updated = await Conversation.findByIdAndUpdate(
+      conversationId,
+      { $set: { quickReactEmoji: emoji } },
+      { new: true }
+    );
 
     io.to(conversationId).emit("conversation-updated", { conversationId, quickReactEmoji: emoji });
+
+    const systemMsg = await Message.create({
+      conversationId,
+      senderId: req.user._id,
+      content: `changed the quick reaction to ${emoji}`,
+      type: "system",
+    });
+    updateConversationAfterCreateMessage(updated, systemMsg, req.user._id);
+    await updated.save();
+    emitNewMessage(io, updated, systemMsg);
 
     return res.status(200).json({ message: "Quick react emoji updated" });
   } catch (error) {
@@ -575,6 +672,16 @@ export const updateGroupName = async (req, res) => {
       conversationId,
       group: { name: conversation.group.name, createdBy: conversation.group.createdBy },
     });
+
+    const systemMsg = await Message.create({
+      conversationId,
+      senderId: req.user._id,
+      content: `changed the group name to "${name.trim()}"`,
+      type: "system",
+    });
+    updateConversationAfterCreateMessage(conversation, systemMsg, req.user._id);
+    await conversation.save();
+    emitNewMessage(io, conversation, systemMsg);
 
     return res.status(200).json({ message: "Group name updated" });
   } catch (error) {
@@ -674,17 +781,21 @@ export const leaveGroup = async (req, res) => {
 export const getMedia = async (req, res) => {
   try {
     const { conversationId } = req.params;
-    const { type = "images", limit = 20, cursor } = req.query;
+    const { type = "media", limit = 20, cursor } = req.query;
 
     const query = {
       conversationId,
       deletedAt: null,
     };
 
-    if (type === "images") {
-      query.imgUrl = { $ne: null, $exists: true };
+    if (type === "media") {
+      query.$or = [
+        { imgUrl: { $ne: null, $exists: true } },
+        { "attachment.mimeType": { $regex: "^(image|video)/" } },
+      ];
     } else {
-      query.imgUrl = { $ne: null, $exists: true };
+      query["attachment.mimeType"] = { $not: /^(image|video)\// };
+      query["attachment.url"] = { $exists: true };
     }
 
     if (cursor) {
@@ -694,7 +805,7 @@ export const getMedia = async (req, res) => {
     let messages = await Message.find(query)
       .sort({ createdAt: -1 })
       .limit(Number(limit) + 1)
-      .select("imgUrl senderId createdAt");
+      .select("imgUrl attachment senderId createdAt");
 
     let nextCursor = null;
     if (messages.length > Number(limit)) {
@@ -704,7 +815,8 @@ export const getMedia = async (req, res) => {
 
     const results = messages.map((m) => ({
       _id: m._id,
-      imgUrl: m.imgUrl,
+      imgUrl: m.imgUrl || (m.attachment?.mimeType?.match(/^(image|video)\//) ? m.attachment.url : null),
+      attachment: m.attachment,
       senderId: m.senderId,
       createdAt: m.createdAt,
     }));

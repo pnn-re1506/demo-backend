@@ -19,6 +19,15 @@ const messageSchema = new mongoose.Schema({
     imgUrl: {
         type: String,
     },
+    attachment: {
+        type: {
+            url: { type: String, required: true },
+            name: { type: String, required: true },
+            mimeType: { type: String, required: true },
+            size: { type: Number, required: true },
+        },
+        default: undefined,
+    },
     reactions: [{
         emoji: { type: String, required: true },
         userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -48,6 +57,11 @@ const messageSchema = new mongoose.Schema({
     deletedAt: {
         type: Date,
         default: null,
+    },
+    type: {
+        type: String,
+        enum: ["user", "system"],
+        default: "user",
     },
 },
     { timestamps: true }

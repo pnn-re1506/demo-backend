@@ -49,6 +49,13 @@ export interface ConversationResponse {
   conversations: Conversation[];
 }
 
+export interface Attachment {
+  url: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface Reaction {
   emoji: string;
   userId: string;
@@ -89,7 +96,8 @@ export interface PinnedMessage {
 
 export interface MediaItem {
   _id: string;
-  imgUrl: string;
+  imgUrl: string | null;
+  attachment?: Attachment;
   senderId: string;
   createdAt: string;
 }
@@ -100,6 +108,7 @@ export interface Message {
   senderId: string;
   content: string | null;
   imgUrl?: string | null;
+  attachment?: Attachment | null;
   updatedAt?: string | null;
   createdAt: string;
   isOwn?: boolean;
@@ -108,4 +117,5 @@ export interface Message {
   forwardedFrom?: ForwardedFrom | null;
   deletedAt?: string | null;
   deletedFor?: string[];
+  type?: "user" | "system";
 }

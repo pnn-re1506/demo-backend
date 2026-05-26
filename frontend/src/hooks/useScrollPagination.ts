@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 interface UseScrollPaginationOptions {
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -25,6 +25,7 @@ export function useScrollPagination({
   const prevScrollHeightRef = useRef(0);
   const isFetchingOlderRef = useRef(false);
   const prevItemCountRef = useRef(itemCount);
+  const [isAtBottom, setIsAtBottom] = useState(true);
 
   const isNearBottom = useCallback(() => {
     const el = containerRef.current;
@@ -36,13 +37,15 @@ export function useScrollPagination({
     const el = containerRef.current;
     if (!el) return;
 
+    setIsAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < bottomThreshold);
+
     if (el.scrollTop < threshold && hasMore && !isFetching) {
       // Snapshot scrollHeight before fetch
       prevScrollHeightRef.current = el.scrollHeight;
       isFetchingOlderRef.current = true;
       onLoadMore();
     }
-  }, [containerRef, hasMore, isFetching, onLoadMore, threshold]);
+  }, [containerRef, hasMore, isFetching, onLoadMore, threshold, bottomThreshold]);
 
   // Scroll preservation: runs synchronously before browser paint
   useLayoutEffect(() => {
@@ -86,5 +89,5 @@ export function useScrollPagination({
     el.scrollTop = el.scrollHeight;
   }, [containerRef]);
 
-  return { scrollToBottom, isNearBottom };
+  return { scrollToBottom, isNearBottom, isAtBottom };
 }

@@ -10,6 +10,7 @@ import {
   unblockUser,
   deleteConversationForUser,
   searchMessages,
+  getMessagesAround,
   pinMessage,
   unpinMessage,
   getPinnedMessages,
@@ -27,6 +28,7 @@ const router = express.Router();
 router.post("/", checkFriendship, createConversation);
 router.get("/", getConversations);
 router.get("/:conversationId/messages/search", searchMessages);
+router.get("/:conversationId/messages/around", getMessagesAround);
 router.get("/:conversationId/messages", getMessages);
 router.patch("/:conversationId/seen", markAsSeen);
 router.patch("/:conversationId/mute", muteConversation);

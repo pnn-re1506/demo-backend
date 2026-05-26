@@ -17,10 +17,12 @@ export const useChatStore = create<ChatState>()(
       loading: false,
       replyingTo: null,
       highlightedMessageId: null,
+      isJumpMode: false,
 
       setActiveConversation: (id) => set({
         activeConversationId: id,
         replyingTo: null,
+        isJumpMode: false,
       }),
       reset: () => {
         set({
@@ -32,6 +34,7 @@ export const useChatStore = create<ChatState>()(
           messageLoading: false,
           replyingTo: null,
           highlightedMessageId: null,
+          isJumpMode: false,
         });
       },
       fetchConversations: async () => {
@@ -107,16 +110,16 @@ export const useChatStore = create<ChatState>()(
           }));
         }
       },
-      sendDirectMessage: async (recipientId, content, imgUrl, replyTo, forwardedFrom) => {
+      sendDirectMessage: async (recipientId, content, replyTo, forwardedFrom, attachment) => {
         try {
           const { activeConversationId } = get();
           await chatService.sendDirectMessage(
             recipientId,
             content,
-            imgUrl,
             activeConversationId || undefined,
             replyTo,
-            forwardedFrom
+            forwardedFrom,
+            attachment
           );
           set((state) => ({
             replyingTo: null,
@@ -128,9 +131,9 @@ export const useChatStore = create<ChatState>()(
           console.error("Error when send direct message", error);
         }
       },
-      sendGroupMessage: async (conversationId, content, imgUrl, replyTo, forwardedFrom) => {
+      sendGroupMessage: async (conversationId, content, replyTo, forwardedFrom, attachment) => {
         try {
-          await chatService.sendGroupMessage(conversationId, content, imgUrl, replyTo, forwardedFrom);
+          await chatService.sendGroupMessage(conversationId, content, replyTo, forwardedFrom, attachment);
           set((state) => ({
             replyingTo: null,
             conversations: state.conversations.map((c) =>
@@ -412,7 +415,7 @@ export const useChatStore = create<ChatState>()(
                 ...convoMessages,
                 items: convoMessages.items.map((m) =>
                   m._id === messageId
-                    ? { ...m, content: null, imgUrl: null, deletedAt: new Date().toISOString(), reactions: [] }
+                    ? { ...m, content: null, imgUrl: null, attachment: null, deletedAt: new Date().toISOString(), reactions: [] }
                     : m
                 ),
               },
@@ -421,6 +424,48 @@ export const useChatStore = create<ChatState>()(
         });
       },
       setHighlightedMessageId: (id) => set({ highlightedMessageId: id }),
+      jumpToMessage: async (conversationId, messageId) => {
+        const { user } = useAuthStore.getState();
+        set((state) => ({
+          isFetchingMore: { ...state.isFetchingMore, [conversationId]: true },
+        }));
+        try {
+          const { messages: fetched, hasBefore, beforeCursor } =
+            await chatService.fetchMessagesAround(conversationId, messageId);
+          const processed = fetched.map((m) => ({
+            ...m,
+            isOwn: m.senderId === user?._id,
+          }));
+          set((state) => ({
+            isJumpMode: true,
+            highlightedMessageId: messageId,
+            messages: {
+              ...state.messages,
+              [conversationId]: {
+                items: processed,
+                hasMore: hasBefore,
+                nextCursor: beforeCursor,
+              },
+            },
+          }));
+        } catch (error) {
+          console.error("Error when jumping to message", error);
+        } finally {
+          set((state) => ({
+            isFetchingMore: { ...state.isFetchingMore, [conversationId]: false },
+          }));
+        }
+      },
+      exitJumpMode: async (conversationId) => {
+        set((state) => ({
+          isJumpMode: false,
+          messages: {
+            ...state.messages,
+            [conversationId]: { items: [], hasMore: false, nextCursor: undefined },
+          },
+        }));
+        await get().fetchMessages(conversationId);
+      },
       pinMessage: async (convoId, messageId) => {
         try {
           const pinnedMessages = await chatService.pinMessage(convoId, messageId);
