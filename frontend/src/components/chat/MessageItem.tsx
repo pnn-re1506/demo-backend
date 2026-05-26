@@ -287,35 +287,46 @@ const MessageItem = memo(({
             </button>
           )}
 
-          {/* Message bubble — only contains message content */}
-          <Card
-            className={cn(
-              "p-3",
-              message.isOwn
-                ? "chat-bubble-sent border-0"
-                : "chat-bubble-received",
-              isUnsent && "opacity-60 italic",
-              !message.content && (message.imgUrl || message.attachment) && "p-1.5 bg-transparent border-0 shadow-none"
-            )}
-          >
-            {isUnsent ? (
+          {/* Message content */}
+          {isUnsent ? (
+            <Card
+              className={cn(
+                "p-3",
+                message.isOwn
+                  ? "chat-bubble-sent border-0"
+                  : "chat-bubble-received",
+                "opacity-60 italic"
+              )}
+            >
               <p className="text-sm leading-relaxed text-muted-foreground">
                 This message was unsent
               </p>
-            ) : (
-              <>
+            </Card>
+          ) : (
+            <div className={cn("flex flex-col gap-1.5", message.isOwn ? "items-end" : "items-start")}>
+              {message.content && (
+                <Card
+                  className={cn(
+                    "p-3",
+                    message.isOwn
+                      ? "chat-bubble-sent border-0"
+                      : "chat-bubble-received"
+                  )}
+                >
+                  <p className="text-sm leading-relaxed break-words">
+                    {message.content}
+                  </p>
+                </Card>
+              )}
+              
+              {(message.imgUrl || message.attachment) && (
                 <AttachmentRenderer
                   message={message}
                   onLightbox={(url, name) => setLightbox({ url, name })}
                 />
-                {message.content && (
-                  <p className={cn("text-sm leading-relaxed break-words", (message.imgUrl || message.attachment) && "mt-1.5")}>
-                    {message.content}
-                  </p>
-                )}
-              </>
-            )}
-          </Card>
+              )}
+            </div>
+          )}
 
           {/* Reactions — always right-aligned */}
           {!isUnsent && (
