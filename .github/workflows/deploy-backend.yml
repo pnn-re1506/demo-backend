@@ -5,9 +5,9 @@ on:
     branches:
       - master
     paths:
-      - 'backend/**'
-      - 'docker-compose.yml'
-      - '.github/workflows/deploy-backend.yml'
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/deploy-backend.yml"
 
 env:
   REGISTRY: ghcr.io
@@ -54,7 +54,7 @@ jobs:
   deploy-to-vps:
     needs: build-and-push-image
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -105,3 +105,4 @@ jobs:
 
             # Clean up old unused images to save space
             docker image prune -f
+            
