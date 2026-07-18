@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pin, X } from "lucide-react";
+import { X, ExternalLink } from "lucide-react";
 import { getDisplayName } from "@/lib/chatUtils";
 import { chatService } from "@/services/chatService";
 import { useChatStore } from "@/stores/useChatStore";
@@ -13,7 +13,7 @@ interface ChatInfoSectionProps {
 const ChatInfoSection = ({ chat }: ChatInfoSectionProps) => {
   const [pinned, setPinned] = useState<PinnedMessage[]>([]);
   const [loading, setLoading] = useState(false);
-  const { unpinMessage, setHighlightedMessageId } = useChatStore();
+  const { unpinMessage, jumpToMessage } = useChatStore();
 
   useEffect(() => {
     let cancelled = false;
@@ -35,8 +35,8 @@ const ChatInfoSection = ({ chat }: ChatInfoSectionProps) => {
     setPinned((prev) => prev.filter((m) => m._id !== messageId));
   };
 
-  const handleClick = (messageId: string) => {
-    setHighlightedMessageId(messageId);
+  const handleOpenInChat = (messageId: string) => {
+    jumpToMessage(chat._id, messageId);
   };
 
   if (loading) {
@@ -56,14 +56,18 @@ const ChatInfoSection = ({ chat }: ChatInfoSectionProps) => {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {pinned.map((msg) => {
         const name = getDisplayName(msg.senderId, chat, msg.senderName);
+        const date = new Date(msg.createdAt).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        });
         return (
           <div
             key={msg._id}
-            className="group flex items-start gap-2.5 rounded-lg p-2 hover:bg-muted/60 transition-colors cursor-pointer"
-            onClick={() => handleClick(msg._id)}
+            className="group flex items-start gap-2.5 rounded-lg p-2 hover:bg-muted/60 transition-colors"
           >
             <div className="shrink-0 mt-0.5">
               <UserAvatar
@@ -73,26 +77,32 @@ const ChatInfoSection = ({ chat }: ChatInfoSectionProps) => {
               />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <Pin size={12} className="text-primary shrink-0" />
-                <span className="text-xs font-medium text-foreground truncate">
-                  {name}
-                </span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-medium text-foreground truncate">{name}</span>
+                <span className="text-[10px] text-muted-foreground shrink-0">{date}</span>
               </div>
               <p className="text-xs text-muted-foreground truncate mt-0.5">
                 {msg.content || (msg.imgUrl ? "📷 Image" : "Empty message")}
               </p>
             </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleUnpin(msg._id);
-              }}
-              className="opacity-0 group-hover:opacity-100 shrink-0 p-1 rounded hover:bg-muted transition-all"
-              aria-label="Unpin message"
-            >
-              <X size={14} className="text-muted-foreground" />
-            </button>
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <button
+                onClick={() => handleOpenInChat(msg._id)}
+                className="p-1 rounded hover:bg-muted transition-colors"
+                aria-label="Open in chat"
+                title="Open in chat"
+              >
+                <ExternalLink size={13} className="text-muted-foreground" />
+              </button>
+              <button
+                onClick={() => handleUnpin(msg._id)}
+                className="p-1 rounded hover:bg-muted transition-colors"
+                aria-label="Unpin message"
+                title="Unpin"
+              >
+                <X size={13} className="text-muted-foreground" />
+              </button>
+            </div>
           </div>
         );
       })}

@@ -99,6 +99,5 @@ jobs:
 
             # Stop the old container and start the new one (no --build, image is pre-built)
             docker compose up -d backend
-
             # Clean up old unused images to save space
             docker image prune -f

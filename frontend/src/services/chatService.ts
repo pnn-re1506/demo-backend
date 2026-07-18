@@ -1,5 +1,5 @@
 import api from "@/lib/axios";
-import type { ConversationResponse, Message, SearchResult, PinnedMessage, MediaItem } from "@/types/chat";
+import type { Attachment, ConversationResponse, Message, SearchResult, PinnedMessage, MediaItem } from "@/types/chat";
 
 interface FetchMessageProps {
   messages: Message[];
@@ -22,21 +22,30 @@ export const chatService = {
     return { messages: res.data.messages, cursor: res.data.nextCursor };
   },
 
+  async uploadAttachment(file: File): Promise<Attachment> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await api.post("/messages/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data as Attachment;
+  },
+
   async sendDirectMessage(
     recipientId: string,
     content: string = "",
-    imgUrl?: string,
     conversationId?: string,
     replyTo?: { messageId: string },
-    forwardedFrom?: { originalSenderId: string; originalSenderName: string }
+    forwardedFrom?: { originalSenderId: string; originalSenderName: string },
+    attachment?: Attachment
   ) {
     const res = await api.post("/messages/direct", {
       recipientId,
       content,
-      imgUrl,
       conversationId,
       replyTo,
       forwardedFrom,
+      attachment,
     });
 
     return res.data.message;
@@ -45,16 +54,16 @@ export const chatService = {
   async sendGroupMessage(
     conversationId: string,
     content: string = "",
-    imgUrl?: string,
     replyTo?: { messageId: string },
-    forwardedFrom?: { originalSenderId: string; originalSenderName: string }
+    forwardedFrom?: { originalSenderId: string; originalSenderName: string },
+    attachment?: Attachment
   ) {
     const res = await api.post("/messages/group", {
       conversationId,
       content,
-      imgUrl,
       replyTo,
       forwardedFrom,
+      attachment,
     });
     return res.data.message;
   },
@@ -118,6 +127,12 @@ export const chatService = {
     return res.data.message;
   },
 
+  async fetchMessagesAround(convoId: string, messageId: string, limit = 30) {
+    const params = new URLSearchParams({ messageId, limit: String(limit) });
+    const res = await api.get(`/conversations/${convoId}/messages/around?${params}`);
+    return res.data as { messages: Message[]; hasBefore: boolean; beforeCursor: string | null };
+  },
+
   async searchMessages(convoId: string, query: string, limit = 20, cursor?: string) {
     const params = new URLSearchParams({ q: query, limit: String(limit) });
     if (cursor) params.append("cursor", cursor);
@@ -162,7 +177,7 @@ export const chatService = {
     await api.patch(`/conversations/${convoId}/leave`);
   },
 
-  async getMedia(convoId: string, type: "images" | "files" = "images", limit = 20, cursor?: string) {
+  async getMedia(convoId: string, type: "media" | "files" = "media", limit = 20, cursor?: string) {
     const params = new URLSearchParams({ type, limit: String(limit) });
     if (cursor) params.append("cursor", cursor);
     const res = await api.get(`/conversations/${convoId}/media?${params}`);

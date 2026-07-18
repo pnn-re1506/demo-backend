@@ -1,5 +1,5 @@
 import type { Socket } from "socket.io-client";
-import type { Conversation, Message } from "./chat";
+import type { Attachment, Conversation, Message } from "./chat";
 import type { Friend, FriendRequest, User } from "./user";
 
 export interface AuthState {
@@ -61,16 +61,16 @@ export interface ChatState {
   sendDirectMessage: (
     recipientId: string,
     content: string,
-    imgUrl?: string,
     replyTo?: { messageId: string },
-    forwardedFrom?: { originalSenderId: string; originalSenderName: string }
+    forwardedFrom?: { originalSenderId: string; originalSenderName: string },
+    attachment?: Attachment
   ) => Promise<void>;
   sendGroupMessage: (
     conversationId: string,
     content: string,
-    imgUrl?: string,
     replyTo?: { messageId: string },
-    forwardedFrom?: { originalSenderId: string; originalSenderName: string }
+    forwardedFrom?: { originalSenderId: string; originalSenderName: string },
+    attachment?: Attachment
   ) => Promise<void>;
   // add message
   addMessage: (message: Message) => Promise<void>;
@@ -98,6 +98,9 @@ export interface ChatState {
 
   highlightedMessageId: string | null;
   setHighlightedMessageId: (id: string | null) => void;
+  isJumpMode: boolean;
+  jumpToMessage: (conversationId: string, messageId: string) => Promise<void>;
+  exitJumpMode: (conversationId: string) => Promise<void>;
   pinMessage: (convoId: string, messageId: string) => Promise<void>;
   unpinMessage: (convoId: string, messageId: string) => Promise<void>;
   setNickname: (convoId: string, userId: string, nickname: string) => Promise<void>;

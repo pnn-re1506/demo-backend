@@ -6,15 +6,37 @@ import {
   updateConversationAfterCreateMessage,
 } from "../utils/messageHelper.js";
 import { io } from "../socket/index.js";
+import { uploadAttachmentFromBuffer } from "../middlewares/uploadMiddleware.js";
+
+export const uploadAttachmentHandler = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const { buffer, mimetype, originalname, size } = req.file;
+    const result = await uploadAttachmentFromBuffer(buffer, mimetype, originalname);
+
+    return res.status(200).json({
+      url: result.secure_url,
+      name: originalname,
+      mimeType: mimetype,
+      size,
+    });
+  } catch (error) {
+    console.error("Error uploading attachment", error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+};
 
 export const sendDirectMessage = async (req, res) => {
   try {
-    const { recipientId, content, conversationId, replyTo, forwardedFrom } = req.body;
+    const { recipientId, content, conversationId, replyTo, forwardedFrom, attachment } = req.body;
     const senderId = req.user._id;
 
     let conversation;
 
-    if (!content) {
+    if (!content && !attachment) {
       return res.status(400).json({ message: "Lack of content" });
     }
 
@@ -41,16 +63,24 @@ export const sendDirectMessage = async (req, res) => {
     const messageData = {
       conversationId: conversation._id,
       senderId,
-      content,
+      content: content || null,
     };
+
+    if (attachment) {
+      messageData.attachment = attachment;
+    }
 
     if (replyTo?.messageId) {
       const original = await Message.findById(replyTo.messageId);
       if (original) {
         const originalSender = await User.findById(original.senderId).select("displayName");
+        const replyContent = original.content?.substring(0, 200)
+          || (original.attachment?.mimeType?.startsWith("image/") ? "[Image]"
+            : original.attachment?.mimeType?.startsWith("video/") ? "[Video]"
+              : original.attachment?.name || "");
         messageData.replyTo = {
           messageId: original._id,
-          content: original.content?.substring(0, 200) || "",
+          content: replyContent,
           senderId: original.senderId,
           senderName: originalSender?.displayName || "Unknown",
         };
@@ -78,11 +108,11 @@ export const sendDirectMessage = async (req, res) => {
 
 export const sendGroupMessage = async (req, res) => {
   try {
-    const { conversationId, content, replyTo, forwardedFrom } = req.body;
+    const { conversationId, content, replyTo, forwardedFrom, attachment } = req.body;
     const senderId = req.user._id;
     const conversation = req.conversation;
 
-    if (!content) {
+    if (!content && !attachment) {
       return res.status(400).json("Lack of content");
     }
 
@@ -93,16 +123,24 @@ export const sendGroupMessage = async (req, res) => {
     const messageData = {
       conversationId,
       senderId,
-      content,
+      content: content || null,
     };
+
+    if (attachment) {
+      messageData.attachment = attachment;
+    }
 
     if (replyTo?.messageId) {
       const original = await Message.findById(replyTo.messageId);
       if (original) {
         const originalSender = await User.findById(original.senderId).select("displayName");
+        const replyContent = original.content?.substring(0, 200)
+          || (original.attachment?.mimeType?.startsWith("image/") ? "[Image]"
+            : original.attachment?.mimeType?.startsWith("video/") ? "[Video]"
+              : original.attachment?.name || "");
         messageData.replyTo = {
           messageId: original._id,
-          content: original.content?.substring(0, 200) || "",
+          content: replyContent,
           senderId: original.senderId,
           senderName: originalSender?.displayName || "Unknown",
         };
@@ -183,6 +221,7 @@ export const unsendMessage = async (req, res) => {
 
     message.content = null;
     message.imgUrl = null;
+    message.attachment = undefined;
     message.deletedAt = new Date();
     message.reactions = [];
     await message.save();
@@ -237,7 +276,7 @@ export const forwardMessage = async (req, res) => {
     }
 
     const originalSender = await User.findById(message.senderId).select("displayName");
-    const newMessage = await Message.create({
+    const forwardData = {
       conversationId: conversation._id,
       senderId: userId,
       content: message.content,
@@ -245,7 +284,11 @@ export const forwardMessage = async (req, res) => {
         originalSenderId: message.senderId,
         originalSenderName: originalSender?.displayName || "Unknown",
       },
-    });
+    };
+    if (message.attachment) {
+      forwardData.attachment = message.attachment;
+    }
+    const newMessage = await Message.create(forwardData);
 
     updateConversationAfterCreateMessage(conversation, newMessage, userId);
 

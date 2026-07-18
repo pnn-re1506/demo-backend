@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { SmilePlus, Reply, MoreHorizontal, Copy, Forward, Undo2, Trash2 } from "lucide-react";
+import { SmilePlus, Reply, MoreHorizontal, Copy, Forward, Undo2, Trash2, Pin, PinOff } from "lucide-react";
 import { toast } from "sonner";
 
 const QUICK_EMOJIS = ["❤️", "😆", "😮", "😢", "😡", "👍"];
@@ -23,11 +23,12 @@ interface MessageActionsProps {
 }
 
 const MessageActions = ({ message, selectedConvo, onForward }: MessageActionsProps) => {
-  const { setReplyingTo, toggleReaction, unsendMessage } = useChatStore();
+  const { setReplyingTo, toggleReaction, unsendMessage, pinMessage, unpinMessage } = useChatStore();
   const [reactionOpen, setReactionOpen] = useState(false);
 
   const isOwn = message.isOwn;
   const isUnsent = !!message.deletedAt;
+  const isPinned = (selectedConvo.pinnedMessages ?? []).includes(message._id);
 
   if (isUnsent) return null;
 
@@ -35,9 +36,13 @@ const MessageActions = ({ message, selectedConvo, onForward }: MessageActionsPro
     const participant = selectedConvo.participants.find(
       (p: Participant) => p._id.toString() === message.senderId.toString()
     );
+    const replyContent = message.content
+      ?? (message.attachment?.mimeType?.startsWith("image/") ? "[Image]"
+        : message.attachment?.mimeType?.startsWith("video/") ? "[Video]"
+          : message.attachment?.name ?? "");
     setReplyingTo({
       messageId: message._id,
-      content: message.content ?? "",
+      content: replyContent,
       senderName: getDisplayName(message.senderId, selectedConvo, participant?.displayName),
     });
   };
@@ -56,6 +61,14 @@ const MessageActions = ({ message, selectedConvo, onForward }: MessageActionsPro
   const handleRemove = async () => {
     await useChatStore.getState().removeMessage(message._id);
     toast.success("Message removed for you");
+  };
+
+  const handlePin = async () => {
+    await pinMessage(selectedConvo._id, message._id);
+  };
+
+  const handleUnpin = async () => {
+    await unpinMessage(selectedConvo._id, message._id);
   };
 
   return (
@@ -116,6 +129,17 @@ const MessageActions = ({ message, selectedConvo, onForward }: MessageActionsPro
             <Forward className="size-3.5 mr-2" />
             Forward
           </DropdownMenuItem>
+          {isPinned ? (
+            <DropdownMenuItem onClick={handleUnpin} className="cursor-pointer">
+              <PinOff className="size-3.5 mr-2" />
+              Unpin
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={handlePin} className="cursor-pointer">
+              <Pin className="size-3.5 mr-2" />
+              Pin
+            </DropdownMenuItem>
+          )}
           {isOwn ? (
             <DropdownMenuItem onClick={handleUnsend} className="cursor-pointer text-destructive focus:text-destructive">
               <Undo2 className="size-3.5 mr-2" />

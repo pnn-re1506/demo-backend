@@ -18,7 +18,7 @@ const ConversationSearch = ({ conversationId, conversation, onClose }: Conversat
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const { setHighlightedMessageId } = useChatStore();
+  const { setHighlightedMessageId, jumpToMessage, messages } = useChatStore();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -56,7 +56,13 @@ const ConversationSearch = ({ conversationId, conversation, onClose }: Conversat
   };
 
   const handleResultClick = (messageId: string) => {
-    setHighlightedMessageId(messageId);
+    const currentItems = messages[conversationId]?.items ?? [];
+    const isLoaded = currentItems.some((m) => m._id === messageId);
+    if (isLoaded) {
+      setHighlightedMessageId(messageId);
+    } else {
+      jumpToMessage(conversationId, messageId);
+    }
   };
 
   const formatTime = (dateStr: string) => {
