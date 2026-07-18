@@ -76,11 +76,13 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         env:
           IMAGE_TAG: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          CR_PAT: ${{ secrets.CR_PAT }}
+          GITHUB_ACTOR: ${{ github.actor }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: IMAGE_TAG
+          envs: IMAGE_TAG,CR_PAT,GITHUB_ACTOR
           script: |
             set -e  # Stop immediately if any command fails
 
@@ -92,12 +94,14 @@ jobs:
             export IMAGE_NAME=$IMAGE_TAG
 
             # Login to GitHub Container Registry on the VPS to pull the private image
-            echo ${{ secrets.CR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            # CR_PAT and GITHUB_ACTOR are injected as env vars via the 'envs' field above
+            echo "$CR_PAT" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
             # Pull the latest image from registry
             docker compose pull backend
 
             # Stop the old container and start the new one (no --build, image is pre-built)
             docker compose up -d backend
+
             # Clean up old unused images to save space
             docker image prune -f
