@@ -329,5 +329,6 @@ export function AuthPanel({ initialMode = "signin", className, ...props }: AuthP
         <a href="/privacy">Privacy Policy</a>.
       </div>
     </div>
+    
   );
 }
