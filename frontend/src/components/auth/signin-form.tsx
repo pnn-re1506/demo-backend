@@ -95,13 +95,13 @@ export function SigninForm({ className, ...props }: React.ComponentProps<"div">)
       className={cn("flex flex-col gap-6", className)}
       {...props}
     >
-      <Card className="overflow-hidden p-0 border-border md:h-[700px]">
+      <Card className="overflow-hidden p-0 border-border md:h-[calc(100vh-8rem)] md:max-h-[700px] md:min-h-[500px]">
         <CardContent className="grid p-0 md:grid-cols-2 h-full">
           <form
-            className="p-6 md:p-8 flex flex-col justify-center h-full"
+            className="flex flex-col h-full overflow-y-auto"
             onSubmit={handleSubmit(onSubmit)}
           >
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 my-auto p-6 md:p-8">
               {/* header - logo */}
               <div className="flex flex-col items-center text-center gap-2">
                 <a
