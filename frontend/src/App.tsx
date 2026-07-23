@@ -1,8 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router";
-import SignInPage from "./pages/SignInPage";
+import AuthPage from "./pages/AuthPage";
 import ChatAppPage from "./pages/ChatAppPage";
 import { Toaster } from "sonner";
-import SignUpPage from "./pages/SignUpPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import GoogleCallbackPage from "./pages/GoogleCallbackPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
@@ -35,14 +34,14 @@ function App() {
       <Toaster richColors />
       <BrowserRouter>
         <Routes>
-          {/* public routes */}
+          {/* public routes — both render the unified AuthPage */}
           <Route
             path="/signin"
-            element={<SignInPage />}
+            element={<AuthPage />}
           />
           <Route
             path="/signup"
-            element={<SignUpPage />}
+            element={<AuthPage />}
           />
           <Route
             path="/auth/google/callback"
