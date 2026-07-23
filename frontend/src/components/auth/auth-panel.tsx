@@ -160,9 +160,9 @@ export function AuthPanel({ initialMode = "signin", className, ...props }: AuthP
                   <a href="/" className="mx-auto block w-fit text-center">
                     <img src="/logo.svg" alt="logo" />
                   </a>
-                  <h1 className="text-2xl font-bold">Welcome back</h1>
+                  <h1 className="text-2xl font-bold">Sign in to your Chatify account</h1>
                   <p className="text-muted-foreground text-balance">
-                    Sign in to your Chatify account
+                    Welcome back to Chatify! Sign in to continue your conversations
                   </p>
                 </div>
 
