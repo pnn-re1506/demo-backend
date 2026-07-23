@@ -354,6 +354,83 @@
   .message-highlight {
     animation: highlightPulse 2s ease-out forwards;
   }
+
+  /* ── Auth swap animation ──────────────────────────────── */
+
+  /* Form content stacking (crossfade — works on all screens) */
+  .form-panel {
+    display: grid;
+    overflow: hidden;
+  }
+
+  .auth-form-content {
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .auth-form-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Illustration stacking (crossfade) */
+  .auth-illustration {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .auth-illustration-active {
+    opacity: 1;
+  }
+}
+
+/* Auth swap — desktop panel sliding (outside @layer for media query nesting) */
+@media (min-width: 768px) {
+  .auth-panels-wrapper {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .auth-panel {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 50%;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .form-panel {
+    left: 0;
+    z-index: 1;
+  }
+
+  .illustration-panel {
+    left: 50%;
+    z-index: 2;
+  }
+
+  .is-signup .form-panel {
+    transform: translateX(100%);
+  }
+
+  .is-signup .illustration-panel {
+    transform: translateX(-100%);
+  }
+}
+
+/* Auth swap — mobile: no slide, just crossfade the form content */
+@media (max-width: 767px) {
+  .illustration-panel {
+    display: none !important;
+  }
 }
 
 :root {
