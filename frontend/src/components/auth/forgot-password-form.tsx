@@ -30,8 +30,8 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="overflow-hidden p-0 border-border">
-        <CardContent className="grid p-0 md:grid-cols-2">
-          <div className="p-6 md:p-8">
+        <CardContent className="grid p-0 md:grid-cols-2 md:min-h-[450px]">
+          <div className="p-6 md:p-8 flex flex-col justify-center h-full">
             <div className="flex flex-col gap-6">
               {/* Header */}
               <div className="flex flex-col items-center text-center gap-2">
@@ -73,11 +73,11 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
           </div>
 
           {/* Right side image */}
-          <div className="bg-muted relative hidden md:block">
+          <div className="bg-muted hidden md:flex items-center justify-center p-6 lg:p-8 h-full">
             <img
-              src="/placeholder.png"
-              alt="Image"
-              className="absolute top-1/2 -translate-y-1/2 object-cover"
+              src="/changepassword.png"
+              alt="Illustration"
+              className="w-full h-full object-contain drop-shadow-sm"
             />
           </div>
         </CardContent>

@@ -8,7 +8,7 @@ const ChatWelcomeScreen = () => {
       <div className="flex bg-primary-foreground rounded-2xl flex-1 items-center justify-center">
         <div className="text-center">
           <div className="size-24 mx-auto mb-6 bg-gradient-chat rounded-full flex items-center justify-center shadow-glow pulse-ring">
-            <span className="text-3xl">💬</span>
+            <img src="/logo.svg" alt="Chatify logo" className="w-14 h-14 object-contain" />
           </div>
           <h2 className="text-2xl font-bold mb-2 bg-gradient-chat bg-clip-text text-transparent">
             Welcome to Chatify!
