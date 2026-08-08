@@ -1,9 +1,8 @@
-name: Deploy Backend to DigitalOcean
+name: Deploy Backend to AWS EC2
 
 on:
   push:
-    branches:
-      - master
+    branches: [main]
     paths:
       - "backend/**"
       - "docker-compose.yml"
@@ -11,7 +10,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # Converts repository name to lowercase for Docker compatibility
   IMAGE_NAME: ${{ github.repository_owner }}/chatify-backend
 
 jobs:
@@ -32,12 +30,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Convert GitHub repository owner to lowercase for Docker image name
       - name: Lowercase image name
-        run: |
-          echo "IMAGE_NAME=${IMAGE_NAME,,}" >> $GITHUB_ENV
+        run: echo "IMAGE_NAME=${IMAGE_NAME,,}" >> $GITHUB_ENV
 
-      - name: Extract metadata (tags, labels) for Docker
+      - name: Extract metadata for Docker
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -48,10 +44,12 @@ jobs:
         with:
           context: ./backend
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  deploy-to-vps:
+  deploy-to-ec2:
     needs: build-and-push-image
     runs-on: ubuntu-latest
 
@@ -59,23 +57,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Copy docker-compose.yml to VPS
+      - name: Copy docker-compose.yml to EC2
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
           source: "docker-compose.yml"
-          target: "/root/chatify-backend"
+          target: "/home/ubuntu/chatify-backend"
 
       - name: Lowercase image name for deployment
-        run: |
-          echo "IMAGE_NAME=${IMAGE_NAME,,}" >> $GITHUB_ENV
+        run: echo "IMAGE_NAME=${IMAGE_NAME,,}" >> $GITHUB_ENV
 
-      - name: Execute deployment commands via SSH
+      - name: Deploy to EC2 with rollback
         uses: appleboy/ssh-action@v1.0.3
         env:
-          IMAGE_TAG: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          IMAGE_TAG: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           CR_PAT: ${{ secrets.CR_PAT }}
           GITHUB_ACTOR: ${{ github.actor }}
         with:
@@ -84,25 +81,50 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: IMAGE_TAG,CR_PAT,GITHUB_ACTOR
           script: |
-            set -e  # Stop immediately if any command fails
+            set -e
+            mkdir -p /home/ubuntu/chatify-backend
+            cd /home/ubuntu/chatify-backend
 
-            # Navigate to the app directory
-            mkdir -p /root/chatify-backend
-            cd /root/chatify-backend
+            # Save current image for rollback
+            OLD_IMAGE=$(docker inspect chatify-backend \
+              --format='{{.Image}}' 2>/dev/null || echo "none")
+            echo "Current image: $OLD_IMAGE"
 
-            # Export the image name so docker compose knows what to pull
+            # Login and pull new image
             export IMAGE_NAME=$IMAGE_TAG
-
-            # Login to GitHub Container Registry on the VPS to pull the private image
-            # CR_PAT and GITHUB_ACTOR are injected as env vars via the 'envs' field above
             echo "$CR_PAT" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-
-            # Pull the latest image from registry
             docker compose pull backend
 
-            # Stop the old container and start the new one (no --build, image is pre-built)
+            # Deploy new image
             docker compose up -d backend
-
-            # Clean up old unused images to save space
             docker image prune -f
-            
+
+            # Health check with retry (max 30s)
+            echo "Waiting for health check..."
+            for i in $(seq 1 6); do
+              if curl -sf http://localhost:5001/api/health; then
+                echo ""
+                echo "Deploy OK — image: $IMAGE_TAG"
+                exit 0
+              fi
+              echo "  Attempt $i/6 failed, retrying in 5s..."
+              sleep 5
+            done
+
+            # All retries failed — rollback
+            echo "Health check failed after 30s! Rolling back..."
+            docker stop chatify-backend || true
+            docker rm chatify-backend || true
+
+            if [ "$OLD_IMAGE" != "none" ]; then
+              docker run -d \
+                --name chatify-backend \
+                --restart always \
+                -p 127.0.0.1:5001:5001 \
+                --env-file .env \
+                "$OLD_IMAGE"
+              echo "Rollback complete"
+            fi
+
+            docker logs chatify-backend --tail 50
+            exit 1

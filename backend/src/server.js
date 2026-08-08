@@ -35,6 +35,11 @@ cloudinary.config({
 const swaggerDocument = JSON.parse(fs.readFileSync("./src/swagger.json", "utf8"));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
+// health check — public, no auth required
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
 // public routes
 app.use("/api/auth", authRoute);
 
