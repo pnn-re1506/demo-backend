@@ -128,3 +128,4 @@ jobs:
 
             docker logs chatify-backend --tail 50
             exit 1
+            
